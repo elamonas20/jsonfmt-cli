@@ -55,6 +55,28 @@ class InPlaceTests(unittest.TestCase):
             self.assertFalse(Path(str(path) + '.bak').exists())
 
 
+class CheckModeTests(unittest.TestCase):
+    def test_returns_one_for_unformatted_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'config.json'
+            original = json.dumps({'b': 2, 'a': 1})
+            path.write_text(original, encoding='utf-8')
+            error = io.StringIO()
+            with redirect_stderr(error):
+                code = jsonfmt.main([str(path), '--sort', '--check'])
+            self.assertEqual(code, 1)
+            self.assertIn('needs formatting', error.getvalue())
+            self.assertEqual(path.read_text(encoding='utf-8'), original)
+
+    def test_returns_zero_for_formatted_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'config.json'
+            formatted = jsonfmt.format_json_text(json.dumps({'a': 1}))
+            path.write_text(formatted, encoding='utf-8')
+            code = jsonfmt.main([str(path), '--check'])
+            self.assertEqual(code, 0)
+
+
 class MainOutputTests(unittest.TestCase):
     def test_prints_formatted_json_to_stdout(self):
         with tempfile.TemporaryDirectory() as tmp:
